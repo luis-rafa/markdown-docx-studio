@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown to Word Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .upload-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-input-btn {
+            border: 2px dashed #667eea;
+            color: #667eea;
+            background: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: inline-block;
+        }
+
+        .file-input-wrapper:hover .file-input-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .file-name {
+            margin-left: 10px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .placeholder-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .placeholder-section.active {
+            display: block;
+        }
+
+        .placeholder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .placeholder-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .placeholder-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .placeholder-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .placeholder-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .convert-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .success-message {
+            background: #efe;
+            color: #0a0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success-message.active {
+            display: block;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .info-box code {
+            background: #fff;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Markdown to Word Converter</h1>
+        <p class="subtitle">Convierte documentos Markdown a Word usando plantillas con placeholders</p>
+
+        <div class="info-box">
+            <strong>Instrucciones:</strong> En tu plantilla de Word, usa placeholders con el formato 
+            <code>{{nombre_placeholder}}</code>. El sistema los detectará automáticamente y te permitirá 
+            reemplazarlos con valores personalizados.
+        </div>
+
+        <div class="error-message" id="error"></div>
+        <div class="success-message" id="success"></div>
+
+        <form id="convertForm">
+            <div class="upload-section">
+                <div class="upload-group">
+                    <label for="markdown">Archivo Markdown (.md)</label>
+                    <div class="file-input-wrapper">
+                        <button type="button" class="file-input-btn">📄 Seleccionar Markdown</button>
+                        <input type="file" id="markdown" accept=".md,.markdown" required>
+                    </div>
+                    <span class="file-name" id="markdownName"></span>
+                </div>
+
+                <div class="upload-group">
+                    <label for="template">Plantilla Word (.docx)</label>
+                    <div class="file-input-wrapper">
+                        <button type="button" class="file-input-btn">📋 Seleccionar Plantilla</button>
+                        <input type="file" id="template" accept=".docx" required>
+                    </div>
+                    <span class="file-name" id="templateName"></span>
+                </div>
+            </div>
+
+            <div class="placeholder-section" id="placeholderSection">
+                <h3 style="margin-bottom: 15px; color: #333;">Placeholders Detectados</h3>
+                <p style="color: #666; margin-bottom: 15px;">Ingresa los valores para reemplazar en la plantilla:</p>
+                <div class="placeholder-grid" id="placeholderGrid"></div>
+            </div>
+
+            <button type="submit" class="convert-btn" id="convertBtn">
+                🔄 Convertir a Word
+            </button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Convirtiendo documento...</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api';
+        
+        const markdownInput = document.getElementById('markdown');
+        const templateInput = document.getElementById('template');
+        const markdownName = document.getElementById('markdownName');
+        const templateName = document.getElementById('templateName');
+        const placeholderSection = document.getElementById('placeholderSection');
+        const placeholderGrid = document.getElementById('placeholderGrid');
+        const convertForm = document.getElementById('convertForm');
+        const loading = document.getElementById('loading');
+        const errorDiv = document.getElementById('error');
+        const successDiv = document.getElementById('success');
+        const convertBtn = document.getElementById('convertBtn');
+
+        let detectedPlaceholders = [];
+
+        // File input change handlers
+        markdownInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                markdownName.textContent = file.name;
+            } else {
+                markdownName.textContent = '';
+            }
+        });
+
+        templateInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                templateName.textContent = file.name;
+                await extractPlaceholders(file);
+            } else {
+                templateName.textContent = '';
+                placeholderSection.classList.remove('active');
+            }
+        });
+
+        async function extractPlaceholders(file) {
+            try {
+                const formData = new FormData();
+                formData.append('template', file);
+
+                const response = await fetch(`${API_BASE}/extract-placeholders`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('Error al extraer placeholders');
+                }
+
+                const data = await response.json();
+                detectedPlaceholders = data.placeholders;
+
+                if (detectedPlaceholders.length > 0) {
+                    renderPlaceholders();
+                    placeholderSection.classList.add('active');
+                } else {
+                    placeholderSection.classList.remove('active');
+                }
+            } catch (error) {
+                console.error('Error extracting placeholders:', error);
+                showError('No se pudieron extraer los placeholders de la plantilla');
+            }
+        }
+
+        function renderPlaceholders() {
+            placeholderGrid.innerHTML = '';
+            
+            detectedPlaceholders.forEach(placeholder => {
+                const item = document.createElement('div');
+                item.className = 'placeholder-item';
+                
+                const label = document.createElement('div');
+                label.className = 'placeholder-label';
+                label.textContent = `{{${placeholder}}}`;
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'placeholder-input';
+                input.placeholder = `Valor para ${placeholder}`;
+                input.dataset.placeholder = placeholder;
+                
+                item.appendChild(label);
+                item.appendChild(input);
+                placeholderGrid.appendChild(item);
+            });
+        }
+
+        function getReplacements() {
+            const replacements = {};
+            const inputs = placeholderGrid.querySelectorAll('.placeholder-input');
+            
+            inputs.forEach(input => {
+                const key = input.dataset.placeholder;
+                const value = input.value.trim();
+                if (value) {
+                    replacements[key] = value;
+                }
+            });
+            
+            return replacements;
+        }
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+            successDiv.classList.remove('active');
+        }
+
+        function showSuccess(message) {
+            successDiv.textContent = message;
+            successDiv.classList.add('active');
+            errorDiv.classList.remove('active');
+        }
+
+        function hideMessages() {
+            errorDiv.classList.remove('active');
+            successDiv.classList.remove('active');
+        }
+
+        convertForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessages();
+
+            const markdownFile = markdownInput.files[0];
+            const templateFile = templateInput.files[0];
+
+            if (!markdownFile || !templateFile) {
+                showError('Por favor selecciona ambos archivos');
+                return;
+            }
+
+            loading.classList.add('active');
+            convertBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('markdown', markdownFile);
+                formData.append('template', templateFile);
+                formData.append('replacements', JSON.stringify(getReplacements()));
+
+                const response = await fetch(`${API_BASE}/convert`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error en la conversión');
+                }
+
+                // Download the file
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = markdownFile.name.replace(/\.md$/i, '') + '.docx';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showSuccess('¡Documento convertido exitosamente!');
+            } catch (error) {
+                console.error('Conversion error:', error);
+                showError(error.message || 'Error al convertir el documento');
+            } finally {
+                loading.classList.remove('active');
+                convertBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
